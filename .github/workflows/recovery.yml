@@ -1,0 +1,67 @@
+name: Recover a killed document worker
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Java and PostgreSQL tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: documents_test
+          POSTGRES_USER: documents
+          POSTGRES_PASSWORD: documents
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U documents -d documents_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: jdbc:postgresql://127.0.0.1:5432/documents_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -ntp verify
+
+  crash-recovery:
+    name: Crash recovery / ${{ matrix.runtime }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [compose, kubernetes]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create a disposable Kubernetes cluster
+        if: matrix.runtime == 'kubernetes'
+        uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: document-recovery
+      - name: Run the Compose recovery demo
+        if: matrix.runtime == 'compose'
+        run: bash scripts/compose-demo.sh
+      - name: Run the Kubernetes recovery demo
+        if: matrix.runtime == 'kubernetes'
+        run: bash scripts/kind-demo.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recovery-${{ matrix.runtime }}
+          path: recovery-results/
+          if-no-files-found: ignore

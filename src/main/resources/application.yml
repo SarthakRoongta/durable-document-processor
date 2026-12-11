@@ -1,0 +1,37 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/documents}
+    username: ${DATABASE_USER:documents}
+    password: ${DATABASE_PASSWORD:documents}
+    hikari:
+      maximum-pool-size: 8
+      connection-timeout: 3000
+  servlet:
+    multipart:
+      enabled: false
+  flyway:
+    connect-retries: 8
+    connect-retries-interval: 2s
+  mvc:
+    problemdetails:
+      enabled: true
+server:
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+processor:
+  role: api
+  lease: 30s
+  poll-delay: 250ms
+  max-attempts: 3
+  demo-first-attempt-delay: 0s

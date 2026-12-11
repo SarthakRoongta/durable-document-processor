@@ -1,0 +1,9 @@
+/target/
+/recovery-results/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+.env
+.env.*
+__pycache__/

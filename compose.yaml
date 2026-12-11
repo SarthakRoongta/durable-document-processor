@@ -1,0 +1,41 @@
+x-application: &application
+  build: .
+  image: durable-document-processor:local
+  environment: &database
+    DATABASE_URL: jdbc:postgresql://postgres:5432/documents
+    DATABASE_USER: documents
+    DATABASE_PASSWORD: documents
+    JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60
+  mem_limit: 512m
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: documents
+      POSTGRES_USER: documents
+      POSTGRES_PASSWORD: documents
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "documents", "-d", "documents"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  api:
+    <<: *application
+    ports:
+      - "127.0.0.1:${API_PORT:-18080}:8080"
+  worker:
+    <<: *application
+    environment:
+      <<: *database
+      PROCESSOR_ROLE: worker
+      PROCESSOR_LEASE: ${WORKER_LEASE:-30s}
+      PROCESSOR_DEMO_FIRST_ATTEMPT_DELAY: ${FIRST_ATTEMPT_DELAY:-0s}
+    restart: unless-stopped
+volumes:
+  pgdata:
