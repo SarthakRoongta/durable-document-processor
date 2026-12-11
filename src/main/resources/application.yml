@@ -30,8 +30,8 @@ management:
         readiness:
           include: readinessState,db
 processor:
-  role: api
-  lease: 30s
-  poll-delay: 250ms
-  max-attempts: 3
-  demo-first-attempt-delay: 0s
+  role: ${PROCESSOR_ROLE:api}
+  lease: ${PROCESSOR_LEASE:30s}
+  poll-delay: ${PROCESSOR_POLL_DELAY:250ms}
+  max-attempts: ${PROCESSOR_MAX_ATTEMPTS:3}
+  demo-first-attempt-delay: ${PROCESSOR_DEMO_FIRST_ATTEMPT_DELAY:0s}
