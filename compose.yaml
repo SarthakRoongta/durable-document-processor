@@ -1,5 +1,7 @@
 x-application: &application
-  build: .
+  build:
+    context: .
+    target: ${BUILD_TARGET:-application}
   image: durable-document-processor:local
   environment: &database
     DATABASE_URL: jdbc:postgresql://postgres:5432/documents

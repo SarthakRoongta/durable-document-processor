@@ -1,6 +1,7 @@
 .git
 .github
-target
+target/*
+!target/document-processor.jar
 recovery-results
 .idea
 .env

@@ -24,7 +24,7 @@ cleanup() {
     exit "$status"
 }
 
-docker build --tag durable-document-processor:local .
+docker build --target "${BUILD_TARGET:-application}" --tag durable-document-processor:local .
 kind load docker-image durable-document-processor:local --name "$cluster"
 kubectl --context "$context" create namespace "$namespace"
 trap cleanup EXIT

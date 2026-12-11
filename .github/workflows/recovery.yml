@@ -36,18 +36,29 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn -B -ntp verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-application
+          path: target/document-processor.jar
+          if-no-files-found: error
 
   crash-recovery:
     name: Crash recovery / ${{ matrix.runtime }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: test
+    env:
+      BUILD_TARGET: prebuilt
     strategy:
       fail-fast: false
       matrix:
         runtime: [compose, kubernetes]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-application
+          path: target
       - name: Create a disposable Kubernetes cluster
         if: matrix.runtime == 'kubernetes'
         uses: helm/kind-action@v1.12.0
