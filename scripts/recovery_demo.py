@@ -140,6 +140,8 @@ def demonstrate(args):
         status, job = request(base, path)
         if status == 200 and job["status"] == "PROCESSING" and job["attempts"] == 1:
             return job if job["result"] is None else None
+        if status == 200 and (job["attempts"] > 1 or job["status"] in {"SUCCEEDED", "FAILED"}):
+            raise RuntimeError(f"Job advanced before the crash: {job['status']} on attempt {job['attempts']}")
         return None
 
     wait_for("first worker claim with no output", first_claim)

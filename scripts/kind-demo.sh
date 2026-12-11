@@ -29,8 +29,7 @@ kind load docker-image durable-document-processor:local --name "$cluster"
 kubectl --context "$context" create namespace "$namespace"
 trap cleanup EXIT
 kube=(kubectl --context "$context" -n "$namespace")
-"${kube[@]}" apply -f k8s/application.yaml
-"${kube[@]}" set env deployment/worker PROCESSOR_DEMO_FIRST_ATTEMPT_DELAY=45s PROCESSOR_LEASE=8s
+"${kube[@]}" apply -k k8s/demo
 "${kube[@]}" rollout status statefulset/postgres --timeout=150s
 "${kube[@]}" rollout status deployment/api --timeout=180s
 "${kube[@]}" rollout status deployment/worker --timeout=180s

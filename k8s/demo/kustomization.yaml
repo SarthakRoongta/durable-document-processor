@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ..
+patches:
+  - target:
+      kind: Deployment
+      name: worker
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PROCESSOR_DEMO_FIRST_ATTEMPT_DELAY
+          value: 45s
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PROCESSOR_LEASE
+          value: 8s
