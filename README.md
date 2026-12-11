@@ -2,6 +2,17 @@
 
 A Spring Boot API and worker extract text from UTF-8 documents and PDFs. PostgreSQL stores the queue, leases, and results so a worker can die after claiming a job and a replacement can finish it. The recovery demo sends eight concurrent submissions, kills the worker during its first attempt, replays the request after recovery, and counts the result rows directly in PostgreSQL.
 
+## Verified recovery
+
+Both demos passed on GitHub Actions for revision `073c277`. Each run submitted eight concurrent copies of the same document and got one job ID. The worker died with zero outputs committed, recovered on the second attempt, and returned the same result on replay. PostgreSQL held exactly one result row after recovery and replay. Reusing the key with different bytes returned HTTP 409.
+
+| Runtime | Worker restarts | Attempts | Results after replay | Recovery time |
+| --- | ---: | ---: | ---: | ---: |
+| Docker Compose | 1 | 2 | 1 | 7.87 s |
+| Kubernetes (kind) | 1 | 2 | 1 | 8.09 s |
+
+Recovery time measures the interval from issuing SIGKILL to observing success for this test document. Kubernetes reported exit code 137 for the killed worker. All eight Java and PostgreSQL tests passed in the same run. [Passing workflow and JSON reports](https://github.com/SarthakRoongta/durable-document-processor/actions/runs/48859683026)
+
 ## Recovery guarantee
 
 1. A unique idempotency key binds the request to a content type and SHA-256 digest. An identical replay returns the original job. A changed request with the same key returns HTTP 409.
@@ -47,7 +58,7 @@ cat recovery-results/kubernetes.json
 kind delete cluster --name document-recovery
 ```
 
-The scripts use synthetic input and disposable resources. The Kubernetes run confirms the same worker pod restarted and its previous container exited with code 137. Both runs check that the result count goes from zero before the kill to exactly one after recovery and replay. The JSON report includes attempts, restart count, the conflict response, and measured recovery time. [GitHub Actions runs](../../actions/workflows/recovery.yml) contain the hosted reports.
+The scripts use synthetic input and disposable resources. The Kubernetes run confirms the same worker pod restarted and its previous container exited with code 137. Both runs check that the result count goes from zero before the kill to exactly one after recovery and replay. The JSON report includes attempts, restart count, the conflict response, and measured recovery time. [Workflow history](https://github.com/SarthakRoongta/durable-document-processor/actions/workflows/recovery.yml)
 
 The demo sets an eight-second lease and pauses first attempts so there is time to observe the crash. The normal deployment uses a 30-second lease and no artificial delay. Use `API_PORT=18081` if the default port is busy.
 
